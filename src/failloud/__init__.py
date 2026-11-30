@@ -25,6 +25,12 @@ from typing import Any
 
 from .engine import run_checks, run_single
 from .models import CheckConfig, CheckOutcome, CheckResult, Finding, Severity
+from .readback import (
+    RecordSourceError,
+    fetch_record,
+    fetch_record_from_command,
+    recheck_with_readback,
+)
 from .receipts import Receipt, create_receipt, verify_chain, verify_receipt
 from .recheck import (
     ClaimRecheck,
@@ -35,7 +41,7 @@ from .recheck import (
 )
 from .watch import WatchEvent, Watcher, WatchSummary, watch
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 
 __all__ = [
     "check_output",
@@ -59,6 +65,10 @@ __all__ = [
     "SecondPassResult",
     "provisional_label",
     "recheck_output",
+    "RecordSourceError",
+    "fetch_record",
+    "fetch_record_from_command",
+    "recheck_with_readback",
     "__version__",
 ]
 

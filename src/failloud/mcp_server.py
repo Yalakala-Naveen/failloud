@@ -33,6 +33,7 @@ from typing import Any
 from .engine import run_checks, run_single
 from .models import CheckConfig
 from .receipts import create_receipt, verify_chain
+from .readback import recheck_with_readback as _recheck_with_readback
 from .recheck import provisional_label, recheck_output
 from .report import render_markdown
 
@@ -269,6 +270,41 @@ def recheck_against_record(output_json: str, record_json: str) -> str:
     result = recheck_output(doc, record, first_result=first)
     payload = result.to_dict()
     payload["first_pass_label"] = provisional_label(first)
+    return json.dumps(payload, indent=2)
+
+
+@server.tool()
+def recheck_with_readback(
+    output_json: str, record_url: str = "", record_command: str = ""
+) -> str:
+    """Re-judge an agent's claims against the target system itself,
+    fetched at call time (read-back verification, second pass).
+
+    ``recheck_against_record`` judges against a snapshot the caller hands
+    over — which can inherit the agent's own blind spot. This tool reads
+    the record back from the target system instead: give exactly one of
+    ``record_url`` (an HTTP(S) endpoint on the target system returning
+    JSON — a provider status/delivery API) or ``record_command`` (a
+    command run without a shell whose stdout is the record JSON — a
+    database or provider-CLI query). Every claim and reported count
+    comes back confirmed, contradicted, or unverifiable; evidence in a
+    failure context (bounced, rejected, failed) in the fetched record
+    contradicts the claim. A fetch failure is an error, never a pass.
+    Returns the same JSON shape as ``recheck_against_record`` plus the
+    record source used."""
+    doc = _parse(output_json)
+    if bool(record_url) == bool(record_command):
+        raise ValueError("give exactly one of record_url or record_command")
+    first = run_checks(doc, _config())
+    result = _recheck_with_readback(
+        doc,
+        source=record_url or None,
+        command=record_command or None,
+        first_result=first,
+    )
+    payload = result.to_dict()
+    payload["first_pass_label"] = provisional_label(first)
+    payload["record_source"] = record_url or f"command: {record_command}"
     return json.dumps(payload, indent=2)
 
 

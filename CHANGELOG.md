@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.7.0 — 2026-11-30
+
+Read-back verification — the second pass now queries the target system
+itself (failloud#1, from Linkrra's launch-thread critique).
+
+- New `readback` module: `fetch_record(source)` reads the system-of-record
+  document from an HTTP(S) URL or a local file; `fetch_record_from_command`
+  runs a command without a shell and parses its stdout as the record (the
+  database / provider-CLI route); `recheck_with_readback(original, …)`
+  fetches at call time and judges with the existing second pass. A claim
+  contradicted by the fetched record is a failure, not a warning; every
+  fetch/parse failure raises `RecordSourceError` — a tool error, never a
+  silent pass. Zero new dependencies (stdlib `urllib` / `subprocess`).
+- CLI: `failloud recheck OUTPUT --record-url URL` and
+  `failloud recheck OUTPUT --record-command CMD`; the snapshot-file route
+  is unchanged. Exactly one record source is required (exit 2 otherwise).
+- MCP server: new `recheck_with_readback` tool (twelve tools total).
+- 177 tests (15 new), covering all three fetch routes against the
+  motivating case (a "9 sent" output the provider record contradicts with
+  a bounce), HTTP 500 / non-JSON / non-zero-exit failures, and the
+  CLI source-selection contract.
+
 ## 0.6.0 — 2026-11-16
 
 FL006: RAG groundedness — the check the Problem Watch asked for.

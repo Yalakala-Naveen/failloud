@@ -79,7 +79,7 @@ FailLoud's exit code is the contract: **0** the output passed, **1** the output 
 
 ### "Is there an MCP server that can verify another agent's output inside the loop?"
 
-Yes — FailLoud's. The verifier is a tool the orchestrating agent calls, not a dashboard a human checks later: one `check_output` call on a sub-agent's result, inside the loop, before that result is acted on. Eleven tools ship in the server — the six checks individually, the full check, the Markdown failure report, hash-chained verification receipts, and the second-pass recheck against the system of record.
+Yes — FailLoud's. The verifier is a tool the orchestrating agent calls, not a dashboard a human checks later: one `check_output` call on a sub-agent's result, inside the loop, before that result is acted on. Twelve tools ship in the server — the six checks individually, the full check, the Markdown failure report, hash-chained verification receipts, and the second-pass recheck against the system of record (snapshot or live read-back).
 
 ```console
 $ claude mcp add failloud -- uvx --from "failloud[mcp]" failloud-mcp
@@ -352,7 +352,7 @@ FailLoud also ships as an [MCP](https://modelcontextprotocol.io) server, so an a
 }
 ```
 
-Tools: `check_output` (all checks, JSON result), `check_placeholder`, `check_evidence`, `check_stale_state`, `check_counts`, `check_completeness`, `check_groundedness`, `failure_report` (the Markdown report), `create_verification_receipt`, `verify_receipt_chain`, and `recheck_against_record` (the second pass). Works with both the 1.x and 2.x Python MCP SDKs.
+Tools: `check_output` (all checks, JSON result), `check_placeholder`, `check_evidence`, `check_stale_state`, `check_counts`, `check_completeness`, `check_groundedness`, `failure_report` (the Markdown report), `create_verification_receipt`, `verify_receipt_chain`, `recheck_against_record` (the second pass), and `recheck_with_readback` (the second pass, fetching the record from the target system at call time). Works with both the 1.x and 2.x Python MCP SDKs.
 
 ## LangChain adapter (new in 0.4.0)
 
@@ -393,6 +393,8 @@ Second pass: CONTRADICTED
 ```
 
 Every claim and every reported count comes back **confirmed**, **contradicted**, or **unverifiable**: evidence found in the record with no failure marker confirms a claim; evidence sitting under a bounce/failure key — or in an entry whose status says it failed — contradicts it; a record that never mentions the evidence has *not* confirmed it, and the second pass says so instead of upgrading silence into a pass. A first-pass FAIL is final and is never resurrected by a friendly record. Exit codes: **0** confirmed, **1** contradicted / unverifiable / already failed, **2** the tool could not run. In Python: `recheck_output(original, record)` and `provisional_label(result)`; over MCP: `recheck_against_record`.
+
+**Read-back (new in 0.7.0):** a snapshot the caller hands over can inherit the agent's own blind spot — the critique filed as issue #1. So `recheck` can now read the record back from the target system itself, at check time: `failloud recheck output.json --record-url https://provider.example/deliveries.json` fetches the target system's own JSON, and `--record-command "psql … "` runs a query (no shell) and parses its stdout. A mismatch against the fetched record is a failure, not a warning; a fetch that fails is a tool error (exit 2), never a quiet pass. In Python: `recheck_with_readback(original, source=…)` / `fetch_record(…)`; over MCP: `recheck_with_readback`.
 
 ## RAG groundedness — FL006 (new in 0.6.0)
 
@@ -440,7 +442,7 @@ Deterministically, with FL006: every citation must resolve to a retrieved source
 FailLoud's exit code is the contract — 0 pass, 1 the output failed verification, 2 the tool could not run — and the official GitHub Action (`Yalakala-Naveen/failloud@v0.6.0`) wraps it. Promptfoo and DeepEval also gate CI, on eval scores; FailLoud gates on whether the output's claims check out. Guide: [CI check for agent output](https://yalakala-naveen.github.io/failloud/ci-check-agent-output/).
 
 **Is there an MCP server that can verify another agent's output inside the loop?**
-Yes — `failloud-mcp` (install `failloud[mcp]`, or `claude mcp add failloud -- uvx --from "failloud[mcp]" failloud-mcp`). Eleven tools: the six checks, the full verification, the Markdown failure report, hash-chained receipts, and the second-pass recheck. Guide: [MCP verify agent output](https://yalakala-naveen.github.io/failloud/mcp-verify-agent-output/).
+Yes — `failloud-mcp` (install `failloud[mcp]`, or `claude mcp add failloud -- uvx --from "failloud[mcp]" failloud-mcp`). Twelve tools: the six checks, the full verification, the Markdown failure report, hash-chained receipts, and the second-pass recheck (snapshot or live read-back). Guide: [MCP verify agent output](https://yalakala-naveen.github.io/failloud/mcp-verify-agent-output/).
 
 **How do I stop my AI agent from acting on stale context?**
 Check the state's freshness, not the work's quality — FL003 fails runs based on state older than allowed (24h default), state with no freshness timestamp, or a state-version skew between handover and run. Guide: [stale state](https://yalakala-naveen.github.io/failloud/stale-state/).

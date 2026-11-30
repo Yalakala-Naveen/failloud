@@ -16,7 +16,10 @@
     failloud recheck OUTPUT RECORD
                                # second pass: re-judge a (provisionally)
                                # passed output against a later snapshot
-                               # from the system of record
+                               # from the system of record; RECORD may be
+                               # omitted for --record-url / --record-command,
+                               # which read the record back from the target
+                               # system at check time
     failloud mcp               # run the MCP server over stdio — the
                                # same server as the failloud-mcp script;
                                # this is how MCP Registry clients launch
@@ -47,6 +50,7 @@ from .checks import MODULES
 from .engine import run_checks
 from .models import CheckConfig
 from .receipts import read_chain, seal_to_chain, verify_chain
+from .readback import recheck_with_readback
 from .recheck import SecondPassResult, provisional_label, recheck_output
 from .report import render_json, render_markdown, render_text
 from .watch import WatchEvent, watch as run_watch
@@ -227,23 +231,49 @@ def _render_recheck(result: SecondPassResult, original: str, record: str) -> str
 def _cmd_recheck(args: argparse.Namespace) -> int:
     try:
         original = _load_json(args.file)
-        record = _load_json(args.record)
     except (OSError, json.JSONDecodeError) as exc:
         print(f"failloud: cannot read input: {exc}", file=sys.stderr)
         return 2
+    sources = [
+        s
+        for s in (args.record, args.record_url, args.record_command)
+        if s
+    ]
+    if len(sources) != 1:
+        print(
+            "failloud: recheck needs exactly one record source: a record "
+            "file, --record-url, or --record-command",
+            file=sys.stderr,
+        )
+        return 2
+    record_label = args.record or args.record_url or f"command: {args.record_command}"
     try:
         config = _build_config(args)
         first = run_checks(original, config)
-        result = recheck_output(original, record, first_result=first)
+        if args.record_command:
+            result = recheck_with_readback(
+                original, command=args.record_command, first_result=first
+            )
+        elif args.record_url:
+            result = recheck_with_readback(
+                original, source=args.record_url, first_result=first
+            )
+        else:
+            record = _load_json(args.record)
+            result = recheck_output(original, record, first_result=first)
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"failloud: cannot read input: {exc}", file=sys.stderr)
+        return 2
     except ValueError as exc:
         print(f"failloud: {exc}", file=sys.stderr)
         return 2
     if args.format == "json":
         payload = result.to_dict()
         payload["first_pass_label"] = provisional_label(first)
+        payload["record_source"] = record_label
         sys.stdout.write(json.dumps(payload, indent=2) + "\n")
     else:
-        sys.stdout.write(_render_recheck(result, args.file, args.record))
+        sys.stdout.write(_render_recheck(result, args.file, record_label))
     return 0 if result.confirmed else 1
 
 
@@ -416,8 +446,22 @@ def build_parser() -> argparse.ArgumentParser:
     recheck.add_argument("file", help="Path to the original agent output JSON.")
     recheck.add_argument(
         "record",
+        nargs="?",
         help="Path to the system-of-record snapshot JSON (e.g. a provider "
-        "delivery export taken after the run completed).",
+        "delivery export taken after the run completed). Omit it and use "
+        "--record-url or --record-command to read the record back from "
+        "the target system at check time instead.",
+    )
+    recheck.add_argument(
+        "--record-url",
+        help="Read the record back from this HTTP(S) URL at check time "
+        "(the target system's own status/delivery endpoint, returning JSON).",
+    )
+    recheck.add_argument(
+        "--record-command",
+        help="Read the record back by running this command (no shell) and "
+        "parsing its stdout as JSON — e.g. a database or provider-CLI "
+        "query against the target system.",
     )
     recheck.add_argument(
         "--format",
