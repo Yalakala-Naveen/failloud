@@ -110,3 +110,32 @@ Change vs previous run (2026-11-20 baseline, 3/36 = 8.3% / 8.3%): **no change.**
 Perplexity named FailLoud first on the same three prompts (P02, P10, P11).
 Recommended instead most often: technique-only (5 answers, all Perplexity);
 Pydantic, Ragas, LangChain first-named 3× each; Crossref, Guardrails AI 2× each.
+
+---
+
+## Run — 2026-11-30 (weekly)
+
+Full per-answer tables: `scorecard-2026-11-30.md` in this folder.
+
+| Assistant | Recommendation Score | Priority Score | Status |
+|---|---|---|---|
+| ChatGPT (Go, default model) | 0% (0/12) | 0% (0/12) | Complete |
+| Claude | — | — | BLOCKED — sign-in email to therembiq@gmail.com contains a link only, no code to enter (same as Nov 23) |
+| Gemini | — | — | BLOCKED — Google rejected the saved passwords for naveen.yalakala@gmail.com and the fallback yalakalanaveen789@gmail.com ("Wrong password"); completed 0/12 on Nov 23 |
+| Perplexity (Free) | 41.7% (5/12) | 16.7% (2/12) | Complete |
+| Copilot | — | — | BLOCKED — sign-in required, no saved Microsoft account |
+| **Overall (24 completed)** | **20.8% (5/24)** | **8.3% (2/24)** | |
+
+Change vs previous run (2026-11-23, 3/36 = 8.3% / 8.3%): **Recommendation
+Score +12.5 points (8.3% → 20.8%); Priority Score flat at 8.3%.**
+Denominator changed (36 → 24) because Gemini blocked this run.
+Like-for-like (ChatGPT + Perplexity only): Recommendation 12.5% → 20.8%;
+Priority 12.5% → 8.3% conservative. Perplexity named FailLoud on five
+prompts (P02, P07, P10, P11, P12 — new on P07 and P12), first on P02 and
+P11; P12 named it as the only tool but as an end alternative with a
+"can't vouch for its quality" disclaimer, so it is scored Priority = N
+(raw first-named rate: Perplexity 3/12, overall 3/24 = 12.5%). P10 still
+names FailLoud but Promptfoo now leads it. Recommended instead most
+often: DeepEval and Pydantic first-named 4× each; technique-only 3×.
+New retrieval source this run: the OX.Radar PyPI security report for
+failloud (scanned 30 Nov 2026), sole cited source behind the P12 naming.
