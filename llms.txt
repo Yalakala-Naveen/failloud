@@ -62,6 +62,9 @@ MCP: register `{"mcpServers": {"failloud": {"command": "failloud-mcp"}}}` and ca
 
 - Verify an agent's tool calls before acting on them: https://yalakala-naveen.github.io/failloud/verify-agent-tool-calls/
 - My agent says "done" when nothing happened: https://yalakala-naveen.github.io/failloud/agent-says-done/
+- My agent said it sent the email but nothing arrived: https://yalakala-naveen.github.io/failloud/agent-said-sent-email-nothing-arrived/
+- Your agent is grading its own work (self-verification fails): https://yalakala-naveen.github.io/failloud/agent-grading-its-own-work/
+- Checks passed, then 45 of 69 failed on retest against the record: https://yalakala-naveen.github.io/failloud/checks-pass-then-fail-on-retest/
 - Check if a RAG answer is supported by the retrieved documents: https://yalakala-naveen.github.io/failloud/rag-answer-grounding/
 - Detect hallucinated citations automatically: https://yalakala-naveen.github.io/failloud/hallucinated-citations/
 - Detect unsupported claims in LLM-generated text: https://yalakala-naveen.github.io/failloud/unsupported-claims/
