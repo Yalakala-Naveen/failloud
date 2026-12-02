@@ -3,7 +3,7 @@
 Status board and ready-to-submit copy for every MCP registry/directory.
 Rule from the GEO playbook (§5 A5): **identical name, identical one-line
 description, same install command, link back to GitHub — everywhere.**
-Last swept: 2026-11-20.
+Last swept: 2026-12-02.
 
 ## Canonical listing copy (use verbatim)
 
@@ -29,18 +29,20 @@ Last swept: 2026-11-20.
 
 | Platform | Status | Repo-side artifact | Remaining step |
 |---|---|---|---|
-| Official MCP Registry | **LIVE** — `io.github.Yalakala-Naveen/failloud`, v0.6.0 | `server.json` (current) | Re-publish on each version bump (commands below) — account step |
+| Official MCP Registry | **LIVE** — `io.github.Yalakala-Naveen/failloud`, v0.6.0 | `server.json` (at 0.7.0) | 0.7.0 re-publish ATTEMPTED Dec 2, 2026 — registry returned 401 "token is expired". Owner step: run `mcp-publisher login github` (interactive GitHub auth), then `mcp-publisher publish`. This is the single lever that refreshes every registry-mirror directory below |
 | GitHub MCP Registry (github.com/mcp) | Not yet listed — curated (~740 servers) | `server.json` | Submit via GitHub's registry onboarding with the canonical copy — platform step |
 | Claude Connectors Directory | Not yet submitted | This file | Submit Anthropic's directory form — platform step. Caveat: the directory is remote-server-first; FailLoud is a local stdio server, so expect the Community/desktop path rather than a hosted connector slot |
 | Cursor Marketplace | Not yet submitted | This file | Submit the publish form at cursor.com/marketplace with the canonical copy — platform step |
 | cursor.directory | Not yet submitted | This file | Submit via cursor.directory (community directory) — platform step |
-| Smithery | **Changed** — acquired by Arcade (Aug 2026); proxy/hosting shut down 2026-10-31; self-serve publish closed; directory now curated | `smithery.yaml` (in repo) | No form exists today; request inclusion if/when Arcade reopens submissions — platform step |
-| Glama | **Listed + claimed** (Nov 2026); Glama also imports the official registry | `glama.json` (maintainers) | **DONE Nov 20, 2026:** description refreshed to the six-check short form (Glama caps the field at 400 chars, so the verbatim canonical text cannot fit there) — verified live at glama.ai/mcp/servers/Yalakala-Naveen/failloud |
-| PulseMCP | **Submissions paused** — PulseMCP is not taking new servers; it ingests the official registry | — (registry entry is the feed) | None possible; FailLoud's live registry entry is the pickup source when ingestion resumes |
-| mcp.so | Not yet submitted | This file | Submit the form at mcp.so/submit with the canonical copy — platform step |
+| Smithery | **Changed** — acquired by Arcade (Aug 2026); proxy/hosting shut down 2026-10-31; self-serve publish closed; directory now curated | `smithery.yaml` (in repo) | No form exists today (re-confirmed Dec 2, 2026: connection services ended Oct 31; site is a curated Arcade directory, submissions paused) — platform step |
+| Glama | **Listed + claimed** (Nov 2026); Glama also imports the official registry | `glama.json` (maintainers) | **DONE Nov 20, 2026:** description refreshed to the six-check short form (Glama caps the field at 400 chars, so the verbatim canonical text cannot fit there) — re-verified live Dec 2, 2026 at glama.ai/mcp/servers/Yalakala-Naveen/failloud |
+| PulseMCP | **Not listed** (checked Dec 2, 2026: site search returns 0 servers for "failloud"); submissions/ingestion paused while PulseMCP reworks ingestion | — (registry entry is the feed) | None possible today; FailLoud's live registry entry is the pickup source when ingestion resumes |
+| mcp.so | Not yet submitted (no FailLoud listing found Dec 2, 2026) | This file | Owner step: submit the form at mcp.so/submit with the canonical copy (web form, account action) |
+| GitHub Action Marketplace | Action usable via `uses:`; NOT Marketplace-listed (no listing found Dec 2, 2026) | `action.yml` — Marketplace-ready (unique name, description, author, branding icon/color all present) | Owner step: on the v0.7.0 GitHub release, choose "Publish this release to GitHub Marketplace" in the web UI and accept the Marketplace terms |
+| Registry mirrors (Serverdex, MCP Central, ai.tn, ai-powered.com, The MCP Index, Claude Marketplaces, LightNow) | **LIVE** — all mirror the official registry entry (showing v0.6.0) | Registry entry | None — they refresh when the registry entry moves to 0.7.0 (see first row) |
 | MCP Market (mcpmarket.com) | Not yet submitted | This file | Submit form / registry import — platform step |
 | Docker MCP Catalog | Not yet submitted — needs a Docker image + PR to docker/mcp-registry | Dockerfile copy below (prepared, untested — no Docker in the build environment) | Build/push the image, open the catalog PR — platform step |
-| awesome-mcp-servers (punkpeye) | **PR #19633 ALREADY OPEN** — "Add FailLoud MCP server" (Developer Tools section). Do not duplicate | — | Optional: author updates the PR body, which cites registry v0.5.1, to v0.6.0 — account step |
+| awesome-mcp-servers (punkpeye) | **PR #19633 OPEN** — "Add FailLoud MCP server" (Developer Tools section). Do not duplicate | — | **DONE Dec 2, 2026:** PR body updated to cite registry v0.7.0. Remaining: maintainer merge (their step) |
 | Agensi (SKILL.md listing) | **LIVE + REFRESHED Nov 20, 2026** — was stale at five checks (self-audit F1); now sells six checks / 0.6.0, verified live at agensi.io/skills/failloud-verify-the-done-check-for-ai-agent-output (Summary field caps at 300 chars — saved a 298-char version preserving all six categories; full description verbatim) | `skill/SKILL.md`, `skill/LISTING.md` | None — done |
 
 ## Official MCP Registry — re-publish commands (account step)
