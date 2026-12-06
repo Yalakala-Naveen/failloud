@@ -179,6 +179,29 @@
       .pass-line .tick { color: var(--green-bright); }
       .all-pass { padding: 16px 18px; font-size: 14.5px; color: var(--green-bright); font-family: var(--mono); }
 
+      /* ---------- RAG mode + claim verdicts ---------- */
+      .mode-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+      .rag-field { margin-bottom: 12px; }
+      .rag-field label { display: block; font-family: var(--mono); font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+      .rag-field label b { color: var(--text); }
+      .rag-field textarea, .rag-field input[type="text"] {
+        width: 100%; background: var(--bg-input); color: #c9e7d4;
+        border: 1px solid var(--border-soft); border-radius: 8px;
+        font-family: var(--mono); font-size: 12.8px; line-height: 1.6;
+        padding: 10px 12px; outline: none;
+      }
+      .rag-field textarea:focus, .rag-field input[type="text"]:focus { border-color: #33507a; }
+      .claims-block { padding: 15px 18px 17px; border-bottom: 1px solid var(--border-soft); }
+      .claims-title { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--faint); margin-bottom: 10px; }
+      .claim-row { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.5; background: var(--bg-panel-2); border: 1px solid var(--border-soft); border-radius: 7px; padding: 9px 12px; margin-bottom: 8px; }
+      .claim-row:last-child { margin-bottom: 0; }
+      .vchip { flex: none; font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; padding: 3px 8px; border-radius: 99px; border: 1px solid; margin-top: 1px; }
+      .vchip.supported { color: var(--green-bright); border-color: #1d4a30; background: var(--green-dim); }
+      .vchip.unsupported, .vchip.contradicted { color: var(--red-bright); border-color: #5c2320; background: var(--red-dim); }
+      .vchip.uncited { color: var(--amber); border-color: #57431a; background: var(--amber-dim); }
+      .claim-row .ctext { color: var(--text); }
+      .claim-row .ccites { font-family: var(--mono); font-size: 12px; color: var(--cyan); }
+
       /* ---------- get the code ---------- */
       .funnel {
         margin-top: 22px; border: 1px solid #1d4a30; border-radius: 10px;
@@ -225,13 +248,18 @@
         <div class="check-chip"><div class="cid">FL003</div><div class="cname">stale_state</div><div class="cdesc">Work based on state older than allowed (24h by default), untimestamped, or version-skewed.</div></div>
         <div class="check-chip"><div class="cid">FL004</div><div class="cname">count_mismatch</div><div class="cdesc">The report says 12, the itemized record lists 9. The list is the only part that was ever true.</div></div>
         <div class="check-chip"><div class="cid">FL005</div><div class="cname">missing_components</div><div class="cdesc">Fields present but silently empty, zero-length segments, dead stretches in the deliverable.</div></div>
-        <div class="check-chip"><div class="cid">FL006</div><div class="cname">unsupported_answer</div><div class="cdesc">A RAG answer citing sources never retrieved, or stating numbers no source contains.</div></div>
+        <div class="check-chip"><div class="cid">FL006</div><div class="cname">unsupported_answer</div><div class="cdesc">A RAG answer citing sources never retrieved, stating numbers no source contains — or making claims the cited passages don&rsquo;t support: wrong span, merged or superseded versions, flipped polarity, uncited claims.</div></div>
       </section>
 
       <main class="play">
         <section class="panel" aria-label="Input">
           <div class="panel-head"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="fname" id="srcName">failing_output.json</span><span>— the exact examples shipped in the repo</span></div>
           <div class="panel-body">
+            <div class="mode-row" role="tablist" aria-label="Playground mode">
+              <button class="btn active" id="btnModeJson" type="button">&#9656; Agent output JSON</button>
+              <button class="btn" id="btnModeRag" type="button">&#9656; RAG answer check</button>
+            </div>
+            <div id="jsonMode">
             <div class="toolbar">
               <button class="btn preset active" id="btnFail" type="button">&#9656; Failing example</button>
               <button class="btn preset" id="btnPass" type="button">&#9656; Corrected example</button>
@@ -241,16 +269,36 @@
             </div>
             <textarea id="editor" spellcheck="false" aria-label="Agent output JSON"></textarea>
             <div class="editor-err" id="editorErr" role="alert"></div>
-            <div class="run-row">
-              <button class="btn primary" id="btnRun" type="button">&#9656; Run checks</button>
-              <button class="btn" id="btnCopyReport" type="button">Copy text report</button>
-              <span id="copyMsg" style="font-family:var(--mono);font-size:12.5px;color:var(--green-bright);"></span>
-            </div>
             <div class="cfg">
               <label>Max state age (h) <input type="number" id="cfgAge" value="24" min="0" step="1" /></label>
               <label>Max segment gap (s) <input type="number" id="cfgGap" value="2" min="0" step="0.5" /></label>
             </div>
             <p class="hint">Or paste / drop any JSON an agent produced. The envelope that verifies best: <span style="font-family:var(--mono)">status, generated_at, claims[] with evidence, counts + items, state with context_updated_at, output, segments</span> — every field optional, each one present is one more thing checked instead of trusted.</p>
+            </div>
+            <div id="ragMode" hidden>
+              <div class="toolbar">
+                <button class="btn preset active" id="btnRagFail" type="button">&#9656; Failing RAG example</button>
+                <button class="btn preset" id="btnRagPass" type="button">&#9656; Corrected RAG example</button>
+              </div>
+              <div class="rag-field">
+                <label for="ragQuestion"><b>Question</b> — what the user asked</label>
+                <input type="text" id="ragQuestion" spellcheck="false" />
+              </div>
+              <div class="rag-field">
+                <label for="ragPassages"><b>Retrieved passages</b> — one per block, separated by a blank line. They are cited as [1], [2], [3]&hellip; in order — or start a block with <span style="font-family:var(--mono)">id: its_name</span> to give it a citable id (versions work too: <span style="font-family:var(--mono)">policy_2024</span> vs <span style="font-family:var(--mono)">policy_2025</span>).</label>
+                <textarea id="ragPassages" rows="9" spellcheck="false"></textarea>
+              </div>
+              <div class="rag-field">
+                <label for="ragAnswer"><b>The answer</b> — with its citations, exactly as the system produced it</label>
+                <textarea id="ragAnswer" rows="5" spellcheck="false"></textarea>
+              </div>
+              <p class="hint">FL006 judges every claim in the answer against the passage it cites — supported, unsupported, contradicted, or uncited. The example is the shipped <span style="font-family:var(--mono)">examples/rag_claims_failing.json</span>: a claim resting on the superseded 2023 policy, a claim citing the wrong passage, and a claim with no citation at all.</p>
+            </div>
+            <div class="run-row">
+              <button class="btn primary" id="btnRun" type="button">&#9656; Run checks</button>
+              <button class="btn" id="btnCopyReport" type="button">Copy text report</button>
+              <span id="copyMsg" style="font-family:var(--mono);font-size:12.5px;color:var(--green-bright);"></span>
+            </div>
           </div>
         </section>
 
@@ -264,6 +312,7 @@
               <div class="cmd-line" id="cmdLine"></div>
             </div>
             <div id="outcomes"></div>
+            <div id="claimVerdicts"></div>
           </div>
         </section>
       </main>
@@ -271,7 +320,7 @@
       <section class="funnel">
         <div class="f-text">
           <h2>Liked what it caught? Get the code.</h2>
-          <p>The full FailLoud — the command-line tool and the MCP server an agent can call <em>inside the loop</em>, before acting on a sub-agent&rsquo;s output — lives on GitHub, MIT-licensed, zero-dependency core, 162 tests (3 MCP tests skip without the <code>mcp</code> extra). Star it, clone it, wire it into CI: exit code 0 is a pass, 1 is a failed output, 2 is a tool error.</p>
+          <p>The full FailLoud — the command-line tool and the MCP server an agent can call <em>inside the loop</em>, before acting on a sub-agent&rsquo;s output — lives on GitHub, MIT-licensed, zero-dependency core, 225 tests (3 MCP tests skip without the <code>mcp</code> extra). Star it, clone it, wire it into CI: exit code 0 is a pass, 1 is a failed output, 2 is a tool error.</p>
           <div class="install"><code>$ pip install failloud</code><span style="color:var(--faint)"># or pip install . from a clone · add [mcp] for the server</span><button id="btnCopyInstall" type="button">copy</button></div>
         </div>
         <a class="btn-code" href="https://github.com/Yalakala-Naveen/failloud" target="_blank" rel="noopener">Get the code on GitHub &#8599;</a>
@@ -769,6 +818,40 @@
       }
       return String(index + 1);
     }
+    function fl006SourceLabel(entry) {
+      if (!isDict(entry)) return "";
+      var lowered = {};
+      for (var k of Object.keys(entry)) lowered[normalizeKey(k)] = entry[k];
+      var parts = [];
+      for (var key of ["id","source_id","doc_id","ref","key","title","name"]) {
+        var v = lowered[normalizeKey(key)];
+        if ((typeof v === "string" || typeof v === "number") && String(v).trim()) parts.push(String(v));
+      }
+      return parts.join(" ");
+    }
+    var FL006_AGE_WORDS = [["superseded",0],["archived",0],["legacy",0],["previous",0],["prior",0],["old",0],["revised",1],["updated",1],["new",1],["current",1],["latest",1]];
+    function fl006SourceVersion(label) {
+      if (!label) return [null, null];
+      var year = label.match(/(?<![0-9])((?:19|20)\d{2})(?![0-9])/);
+      if (year) return [parseFloat(year[1]), year[1]];
+      var vnum = label.match(/(?:^|[^A-Za-z0-9])v(?:ersion)?[\s._-]?(\d+(?:\.\d+)?)/i);
+      if (vnum) return [parseFloat(vnum[1]), vnum[0].trim()];
+      var lowered = label.toLowerCase();
+      for (var pair of FL006_AGE_WORDS) {
+        if (new RegExp("(?:^|[^a-z])" + pair[0] + "(?:[^a-z]|$)").test(lowered)) return [pair[1], pair[0]];
+      }
+      return [null, null];
+    }
+    function fl006SourceIdentity(label) {
+      if (!label) return null;
+      var base = label.replace(/(?<![0-9])(?:19|20)\d{2}(?![0-9])/g, " ");
+      base = base.replace(/(?:^|[^A-Za-z0-9])v(?:ersion)?[\s._-]?(\d+(?:\.\d+)?)/gi, " ");
+      for (var pair of FL006_AGE_WORDS) {
+        base = base.toLowerCase().replace(new RegExp("(?:^|[^a-z])" + pair[0] + "(?:[^a-z]|$)", "g"), " ");
+      }
+      base = base.toLowerCase().replace(/[^a-z0-9]/g, "");
+      return base || null;
+    }
     function fl006CitationRef(entry) {
       if ((typeof entry === "string" || typeof entry === "number") && String(entry).trim()) return String(entry).trim();
       if (isDict(entry)) {
@@ -790,7 +873,9 @@
         var key = path === "$" ? "" : normalizeKey(lastSeg(path));
         if (FL006_SOURCE_KEYS.has(key) && Array.isArray(value)) {
           value.forEach(function (entry, index) {
-            sources.push({ path: path + "[" + index + "]", ref: fl006SourceId(entry, index), indexRef: String(index + 1), text: fl006SourceText(entry) });
+            var label = fl006SourceLabel(entry);
+            var ver = fl006SourceVersion(label);
+            sources.push({ path: path + "[" + index + "]", ref: fl006SourceId(entry, index), indexRef: String(index + 1), text: fl006SourceText(entry), version: ver[0], versionToken: ver[1], identity: fl006SourceIdentity(label) });
           });
         } else if (FL006_ANSWER_KEYS.has(key) && typeof value === "string" && value.trim()) {
           answers.push([path, value]);
@@ -836,8 +921,269 @@
         if (sources.length && !markers.length && !explicitRefs.length) {
           findings.push(F("FL006", "warning", answerPath, "Answer cites none of the retrieved sources — its claims cannot be traced to what was retrieved."));
         }
+        var explicitSources = [];
+        for (var er3 of explicitRefs) { var esrc = byRef[er3[1]] || byRef[er3[1].toLowerCase()]; if (esrc && explicitSources.indexOf(esrc) === -1) explicitSources.push(esrc); }
+        for (var outcome of fl006AnalyzeClaims(answerPath, answer, sources, byRef, explicitSources)) {
+          for (var cf of outcome.findings) findings.push(cf);
+        }
       }
       return findings;
+    }
+
+    /* ---------- FL006 claim-level support (0.8.0) — port of the Python claim layer ---------- */
+    var FL006_STOPWORDS = new Set(("a,an,the,is,are,was,were,be,been,being,of,to,in,on,for,with,by,at,from,and,or,but,if,then,than,that,this,these,those,it,its,as,per,into,over,under,you,your,we,our,they,their,he,she,his,her,them,us,do,does,did,have,has,had,can,could,will,would,should,may,might,must,so,such,there,here,what,when,where,which,who,how,all,any,each,every,both,more,most,other,some,only").split(","));
+    var FL006_NEGATION_CUES = new Set(["not","no","never","cannot"]);
+    var FL006_WORD_RE = /[A-Za-z][A-Za-z0-9'\-]*/g;
+    var FL006_UNLIMITED = ["unlimited","no limit","unrestricted","no cap","at any time","any time","no deadline","no time limit"];
+    function fl006Plain(text) {
+      return text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\[([A-Za-z0-9][A-Za-z0-9_\-.]{0,31})\]/g, " ");
+    }
+    function fl006Stem(t) {
+      t = t.toLowerCase().replace(/^'+/, "").replace(/'+$/, "");
+      if (t.endsWith("'s")) t = t.slice(0, -2);
+      if (t.length > 4 && t.endsWith("ies")) t = t.slice(0, -3) + "y";
+      else if (t.length > 5 && t.endsWith("ing")) t = t.slice(0, -3);
+      else if (t.length > 4 && t.endsWith("ed")) t = t.slice(0, -2);
+      if (t.length > 3 && t.endsWith("s") && !t.endsWith("ss")) t = t.slice(0, -1);
+      if (t.length > 3 && t.endsWith("e")) t = t.slice(0, -1);
+      return t;
+    }
+    function fl006Words(text) { return fl006Plain(text).match(FL006_WORD_RE) || []; }
+    function fl006ContentTerms(text) {
+      var terms = new Set();
+      for (var w of fl006Words(text)) {
+        var lw = w.toLowerCase();
+        if (FL006_STOPWORDS.has(lw) || FL006_NEGATION_CUES.has(lw)) continue;
+        var s = fl006Stem(lw);
+        if (s.length >= 3) terms.add(s);
+      }
+      return terms;
+    }
+    function fl006ProperNouns(text) {
+      var words = fl006Words(text), out = [];
+      words.forEach(function (w, i) {
+        if (i === 0) return;
+        if (w.length >= 2 && /^[A-Z]/.test(w) && w !== "I") out.push(w);
+      });
+      return out;
+    }
+    function fl006HasNegation(text) {
+      var words = fl006Plain(text).toLowerCase().match(FL006_WORD_RE) || [];
+      return words.some(function (w) { return FL006_NEGATION_CUES.has(w) || w.endsWith("n't"); });
+    }
+    function fl006Sentences(text) {
+      return text.trim().split(/(?<=[.!?])\s+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    }
+    function fl006Clauses(sentence) {
+      return sentence.split(/;\s+|,\s+and\s+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    }
+    function fl006InlineRefs(text) {
+      var refs = [], re = /\[([A-Za-z0-9][A-Za-z0-9_\-.]{0,31})\]/g, m;
+      while ((m = re.exec(text)) !== null) { if (text.charAt(m.index + m[0].length) === "(") continue; refs.push(m[1]); }
+      return refs;
+    }
+    function fl006AnalyzeClaims(answerPath, answer, sources, byRef, explicitSources) {
+      var outcomes = [];
+      var citingMode = fl006InlineRefs(answer).length > 0 || explicitSources.length > 0;
+      function resolve(refs) {
+        var pool = [];
+        for (var ref of refs) {
+          var src = byRef[ref] || byRef[ref.toLowerCase()];
+          if (src && pool.indexOf(src) === -1) pool.push(src);
+        }
+        return pool;
+      }
+      function newOutcome(text) {
+        var o = { text: text, verdict: "supported", findings: [],
+          flag: function (verdict, finding) {
+            var prio = { supported: 0, uncited: 1, unsupported: 2, contradicted: 3 };
+            if (prio[verdict] > prio[o.verdict]) o.verdict = verdict;
+            o.findings.push(finding);
+          } };
+        return o;
+      }
+      for (var sentence of fl006Sentences(answer)) {
+        var sentenceRefs = fl006InlineRefs(sentence);
+        var sentencePool = resolve(sentenceRefs);
+        if (!sentenceRefs.length && !explicitSources.length) {
+          var uncOutcome = newOutcome(sentence);
+          var sTerms = fl006ContentTerms(sentence);
+          if (citingMode && sources.length && (sTerms.size >= 2 || fl006Numbers(sentence).size)) {
+            uncOutcome.flag("uncited", F("FL006", "warning", answerPath, "Claim carries no citation while the answer cites other claims — this claim cannot be traced to any retrieved source: " + pyRepr(sentence)));
+          }
+          outcomes.push(uncOutcome);
+          continue;
+        }
+        for (var clause of fl006Clauses(sentence)) {
+          var outcome = newOutcome(clause);
+          outcomes.push(outcome);
+          var clauseRefs = fl006InlineRefs(clause);
+          var pool = clauseRefs.length ? resolve(clauseRefs) : (sentencePool.length ? sentencePool : explicitSources);
+          if (clauseRefs.length && !pool.length) continue;
+          if (!pool.length) continue;
+          pool = pool.filter(function (s) { return s.text.trim(); });
+          if (!pool.length) continue;
+          var terms = fl006ContentTerms(clause);
+          var numbers = fl006Numbers(fl006Plain(clause));
+          var poolNumbers = new Set();
+          for (var ps of pool) for (var pn of fl006Numbers(ps.text)) poolNumbers.add(pn);
+          var missingNums = Array.from(numbers).filter(function (n) { return !poolNumbers.has(n); });
+          if (missingNums.length) {
+            var outside = new Set();
+            for (var os of sources) if (pool.indexOf(os) === -1) for (var on of fl006Numbers(os.text)) outside.add(on);
+            outcome.verdict = missingNums.some(function (n) { return outside.has(n); }) ? "contradicted" : "unsupported";
+          }
+          // merged versions
+          var versionsByIdentity = {};
+          for (var vs of pool) {
+            if (vs.identity !== null && vs.version !== null) {
+              versionsByIdentity[vs.identity] = versionsByIdentity[vs.identity] || new Set();
+              versionsByIdentity[vs.identity].add(vs.version);
+            }
+          }
+          var mergedIds = Object.keys(versionsByIdentity).filter(function (k) { return versionsByIdentity[k].size > 1; });
+          if (mergedIds.length) {
+            outcome.flag("contradicted", F("FL006", "error", answerPath, "Claim cites two different versions of the same document — a statement merged from two versions is supported by neither: " + pyRepr(clause)));
+            continue;
+          }
+          // superseded source
+          var superseded = null;
+          for (var ss of pool) {
+            if (ss.identity === null || ss.version === null) continue;
+            for (var oo of sources) {
+              if (oo.identity === ss.identity && oo.version !== null && oo.version > ss.version && pool.indexOf(oo) === -1) {
+                var token = (ss.versionToken || "").toLowerCase();
+                if (!token || fl006Plain(clause).toLowerCase().indexOf(token) === -1) { superseded = [ss, oo]; break; }
+              }
+            }
+            if (superseded) break;
+          }
+          if (superseded) {
+            outcome.flag("unsupported", F("FL006", "error", answerPath, "Claim rests on source " + pyRepr(superseded[0].ref) + " (version " + superseded[0].versionToken + ") while a newer version of the same document, " + pyRepr(superseded[1].ref) + ", was also retrieved — the claim answers from a superseded document: " + pyRepr(clause)));
+            continue;
+          }
+          // cross-source merge
+          var singleCovers = pool.some(function (s) {
+            var sn = fl006Numbers(s.text);
+            return Array.from(numbers).every(function (n) { return sn.has(n); });
+          });
+          if (pool.length >= 2 && numbers.size >= 2 && !missingNums.length && !singleCovers && !/\band\b/.test(clause.toLowerCase())) {
+            outcome.flag("contradicted", F("FL006", "error", answerPath, "Claim binds figures from different sources into one statement — no single cited source supports the claim as stated: " + pyRepr(clause)));
+            continue;
+          }
+          // term support
+          var unionText = pool.map(function (s) { return s.text; }).join("\n");
+          var unionTerms = fl006ContentTerms(unionText);
+          var shared = Array.from(terms).filter(function (t) { return unionTerms.has(t); }).length;
+          var ratio = terms.size ? shared / terms.size : 1.0;
+          var properMissing = fl006ProperNouns(clause).filter(function (n) { return unionText.toLowerCase().indexOf(n.toLowerCase()) === -1; });
+          if ((terms.size >= 2 && ratio < 0.5) || properMissing.length >= 2) {
+            var reason = (terms.size >= 2 && ratio < 0.5)
+              ? "only " + shared + " of the claim's " + terms.size + " key terms appear in it"
+              : "the claim names " + properMissing.map(pyRepr).join(", ") + ", which appear in no cited passage";
+            outcome.flag("unsupported", F("FL006", "error", answerPath, "The passage this claim cites does not carry the claim's substance — " + reason + ": " + pyRepr(clause)));
+            continue;
+          }
+          var poolSentences = [];
+          for (var psrc of pool) for (var psent of fl006Sentences(psrc.text)) if (psent.trim()) poolSentences.push(psent);
+          if (!poolSentences.length) continue;
+          var best = poolSentences[0], bestOverlap = -1;
+          for (var cand of poolSentences) {
+            var ov = Array.from(terms).filter(function (t) { return fl006ContentTerms(cand).has(t); }).length;
+            if (ov > bestOverlap) { bestOverlap = ov; best = cand; }
+          }
+          var bestTerms = fl006ContentTerms(best);
+          // figure bound to the wrong context (margin rule)
+          var figureContextFlagged = false;
+          var sortedNums = Array.from(numbers).filter(function (n) { return poolNumbers.has(n); }).sort(function (a, b) { return parseFloat(a) - parseFloat(b); });
+          for (var num of sortedNums) {
+            var withNumber = poolSentences.filter(function (s) { return fl006Numbers(s).has(num); });
+            if (!withNumber.length || !terms.size) continue;
+            var ownBest = Math.max.apply(null, withNumber.map(function (s) { return Array.from(terms).filter(function (t) { return fl006ContentTerms(s).has(t); }).length; }));
+            var ownRatio = ownBest / terms.size;
+            for (var otherS of poolSentences) {
+              if (withNumber.indexOf(otherS) !== -1) continue;
+              var otherRatio = Array.from(terms).filter(function (t) { return fl006ContentTerms(otherS).has(t); }).length / terms.size;
+              if (fl006Numbers(otherS).size && ownRatio <= 0.5 && otherRatio - ownRatio >= 0.34) {
+                outcome.flag("contradicted", F("FL006", "error", answerPath, "Claim attaches the figure " + num + " to a context its passage states with a different figure — the passage sentence carrying " + num + " is about something else: " + pyRepr(clause)));
+                figureContextFlagged = true;
+                break;
+              }
+            }
+            if (figureContextFlagged) break;
+          }
+          // term–figure binding
+          if (numbers.size === 1 && !figureContextFlagged) {
+            var singleNumber = Array.from(numbers)[0];
+            if (poolNumbers.has(singleNumber)) {
+              for (var term of Array.from(terms).sort()) {
+                var sentsWithTerm = poolSentences.filter(function (s) { return fl006ContentTerms(s).has(term); });
+                if (!sentsWithTerm.length) continue;
+                if (sentsWithTerm.some(function (s) { return fl006Numbers(s).has(singleNumber); })) continue;
+                if (sentsWithTerm.some(function (s) { var sn = fl006Numbers(s); sn.delete(singleNumber); return sn.size > 0; })) {
+                  outcome.flag("contradicted", F("FL006", "error", answerPath, "Claim binds " + pyRepr(term) + " to the figure " + singleNumber + ", but the cited passage only ever pairs it with a different figure: " + pyRepr(clause)));
+                  break;
+                }
+              }
+            }
+          }
+          // negation parity
+          if (terms.size && Array.from(terms).some(function (t) { return bestTerms.has(t); }) && fl006HasNegation(clause) !== fl006HasNegation(best)) {
+            outcome.flag("contradicted", F("FL006", "error", answerPath, "Claim reverses the polarity of the passage it cites — the passage " + (fl006HasNegation(best) ? "negates" : "affirms") + " what the claim " + (fl006HasNegation(best) ? "affirms" : "negates") + ": " + pyRepr(clause)));
+          }
+          // dropped "only …" restriction
+          if (/\bonly\b/.test(best.toLowerCase())) {
+            var missingEntities = fl006ProperNouns(best).filter(function (n) { return clause.toLowerCase().indexOf(n.toLowerCase()) === -1; });
+            if (missingEntities.length) {
+              outcome.flag("unsupported", F("FL006", "error", answerPath, "Claim drops the passage's restriction — the passage limits this to " + missingEntities.map(pyRepr).join(", ") + ", the claim does not: " + pyRepr(clause)));
+            }
+          }
+          // stated limit upgraded to unlimited
+          var lowered = clause.toLowerCase();
+          if (FL006_UNLIMITED.some(function (w) { return lowered.indexOf(w) !== -1; }) && fl006Numbers(best).size) {
+            outcome.flag("contradicted", F("FL006", "error", answerPath, "Claim states the limit is unlimited while the passage it cites states a specific limit: " + pyRepr(clause)));
+          }
+        }
+      }
+      return outcomes;
+    }
+    function fl006Collect(doc) {
+      var sources = [], answers = [], citationBlocks = [];
+      for (var pair of iterNodes(doc)) {
+        var path = pair[0], value = pair[1];
+        var key = path === "$" ? "" : normalizeKey(lastSeg(path));
+        if (FL006_SOURCE_KEYS.has(key) && Array.isArray(value)) {
+          value.forEach(function (entry, index) {
+            var label = fl006SourceLabel(entry);
+            var ver = fl006SourceVersion(label);
+            sources.push({ path: path + "[" + index + "]", ref: fl006SourceId(entry, index), indexRef: String(index + 1), text: fl006SourceText(entry), version: ver[0], versionToken: ver[1], identity: fl006SourceIdentity(label) });
+          });
+        } else if (FL006_ANSWER_KEYS.has(key) && typeof value === "string" && value.trim()) {
+          answers.push([path, value]);
+        } else if ((key === "citations" || key === "citation") && Array.isArray(value)) {
+          citationBlocks.push([path, value]);
+        }
+      }
+      return [sources, answers, citationBlocks];
+    }
+    function fl006ClaimVerdicts(doc) {
+      var verdicts = [];
+      if (!isDict(doc) && !Array.isArray(doc)) return verdicts;
+      var collected = fl006Collect(doc);
+      var sources = collected[0], answers = collected[1], citationBlocks = collected[2];
+      var byRef = {};
+      for (var s of sources) { byRef[s.ref] = byRef[s.ref] || s; byRef[s.indexRef] = byRef[s.indexRef] || s; byRef[s.ref.toLowerCase()] = byRef[s.ref.toLowerCase()] || s; }
+      var explicitSources = [];
+      for (var cb of citationBlocks) for (var entry of cb[1]) {
+        var r = fl006CitationRef(entry);
+        if (r !== null) { var src = byRef[r] || byRef[r.toLowerCase()]; if (src && explicitSources.indexOf(src) === -1) explicitSources.push(src); }
+      }
+      for (var ans of answers) {
+        for (var outcome of fl006AnalyzeClaims(ans[0], ans[1], sources, byRef, explicitSources)) {
+          verdicts.push({ path: ans[0], claim: outcome.text, verdict: outcome.verdict, citations: fl006InlineRefs(outcome.text) });
+        }
+      }
+      return verdicts;
     }
 
     /* ---------- engine + report (engine.py / models.py / report.py) ---------- */
@@ -922,9 +1268,11 @@
     var verdictSub = document.getElementById("verdictSub");
     var cmdLine = document.getElementById("cmdLine");
     var outcomesEl = document.getElementById("outcomes");
+    var claimVerdictsEl = document.getElementById("claimVerdicts");
     var currentSource = "failing_output.json";
     var lastReportText = "";
     var lastResult = null;
+    var mode = "json";
 
     function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     function getConfig() {
@@ -936,19 +1284,48 @@
         requiredPaths: [], schema: null
       };
     }
+    function buildRagDoc() {
+      var blocks = document.getElementById("ragPassages").value.split(/\n\s*\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+      var sources = blocks.map(function (block) {
+        var m = block.match(/^id:\s*(\S+)\s*\n/i);
+        if (m) return { id: m[1], text: block.slice(m[0].length).trim() };
+        return { text: block };
+      });
+      return {
+        task: document.getElementById("ragQuestion").value,
+        answer: document.getElementById("ragAnswer").value,
+        sources: sources
+      };
+    }
+    function renderClaimVerdicts(doc) {
+      if (mode !== "rag") { claimVerdictsEl.innerHTML = ""; return; }
+      var verdicts = fl006ClaimVerdicts(doc);
+      if (!verdicts.length) { claimVerdictsEl.innerHTML = ""; return; }
+      var html = "<div class='claims-block'><div class='claims-title'>FL006 — CLAIM-BY-CLAIM VERDICTS</div>";
+      for (var v of verdicts) {
+        html += "<div class='claim-row'><span class='vchip " + v.verdict + "'>" + v.verdict.toUpperCase() + "</span><span class='ctext'>" + esc(v.claim) + "</span>" +
+          (v.citations.length ? "<span class='ccites'>[" + v.citations.join("], [") + "]</span>" : "") + "</div>";
+      }
+      html += "</div>";
+      claimVerdictsEl.innerHTML = html;
+    }
     function run() {
-      var text = editor.value;
       editorErr.classList.remove("show"); editorErr.textContent = "";
       var doc;
-      try { doc = JSON.parse(text); }
-      catch (e) {
-        editorErr.textContent = "✗ Not valid JSON — " + e.message + " Fix the JSON and run again; FailLoud checks parsed documents.";
-        editorErr.classList.add("show");
-        verdictWord.textContent = "NO VERDICT"; verdictWord.className = "verdict-word idle";
-        verdictSub.textContent = "The input could not be parsed as JSON.";
-        cmdLine.innerHTML = "$ failloud check " + esc(currentSource) + " &nbsp;<span class='exit bad'>exit 2 — the tool could not run on this input</span>";
-        outcomesEl.innerHTML = ""; lastResult = null; lastReportText = "";
-        return;
+      if (mode === "rag") {
+        doc = buildRagDoc();
+        currentSource = "rag_answer (from the RAG fields)";
+      } else {
+        try { doc = JSON.parse(editor.value); }
+        catch (e) {
+          editorErr.textContent = "✗ Not valid JSON — " + e.message + " Fix the JSON and run again; FailLoud checks parsed documents.";
+          editorErr.classList.add("show");
+          verdictWord.textContent = "NO VERDICT"; verdictWord.className = "verdict-word idle";
+          verdictSub.textContent = "The input could not be parsed as JSON.";
+          cmdLine.innerHTML = "$ failloud check " + esc(currentSource) + " &nbsp;<span class='exit bad'>exit 2 — the tool could not run on this input</span>";
+          outcomesEl.innerHTML = ""; claimVerdictsEl.innerHTML = ""; lastResult = null; lastReportText = "";
+          return;
+        }
       }
       var result = runChecks(doc, getConfig());
       lastResult = result;
@@ -976,6 +1353,7 @@
       }
       if (result.errorCount + result.warningCount === 0) html += "<div class='all-pass'>No silent failures found. The output backs its claims.</div>";
       outcomesEl.innerHTML = html;
+      renderClaimVerdicts(doc);
     }
     function setPreset(which) {
       document.getElementById("btnFail").classList.toggle("active", which === "fail");
@@ -1044,6 +1422,44 @@
       copyText("pip install failloud", document.getElementById("copyMsg"), "");
       var b = document.getElementById("btnCopyInstall"); var old = b.textContent; b.textContent = "copied ✓";
       setTimeout(function () { b.textContent = old; }, 2000);
+    });
+
+    /* ---------- RAG mode wiring ---------- */
+    var RAG_PASSAGES = "id: leave_policy_2023\nEmployees may carry forward up to 10 unused leave days into the next year. Days beyond the limit are forfeited.\n\nid: leave_policy_2025\nEmployees may carry forward up to 5 unused leave days into the next year. Carry-forward days expire on March 31.\n\nid: leave_request_guide\nTo request leave, open the HR portal, choose Leave, and submit the dates for manager approval.";
+    var RAG_FAILING_ANSWER = "Employees may carry forward up to 10 unused leave days [leave_policy_2023], and the days expire on March 31 [leave_policy_2025]. The Pro plan includes 25 team seats [leave_request_guide]. Managers receive a bonus of 500 dollars for every approved request.";
+    var RAG_PASSING_ANSWER = "Employees may carry forward up to 5 unused leave days, and the days expire on March 31 [leave_policy_2025]. To request leave, open the HR portal and submit the dates for manager approval [leave_request_guide].";
+    function setRagPreset(which) {
+      document.getElementById("btnRagFail").classList.toggle("active", which === "fail");
+      document.getElementById("btnRagPass").classList.toggle("active", which === "pass");
+      document.getElementById("ragQuestion").value = "How many leave days can I carry forward, and how do I request leave?";
+      document.getElementById("ragPassages").value = RAG_PASSAGES;
+      document.getElementById("ragAnswer").value = which === "fail" ? RAG_FAILING_ANSWER : RAG_PASSING_ANSWER;
+      run();
+    }
+    function setMode(next) {
+      mode = next;
+      document.getElementById("btnModeJson").classList.toggle("active", mode === "json");
+      document.getElementById("btnModeRag").classList.toggle("active", mode === "rag");
+      document.getElementById("jsonMode").hidden = mode !== "json";
+      document.getElementById("ragMode").hidden = mode !== "rag";
+      if (mode === "rag") {
+        srcName.textContent = "rag_claims_failing.json — as fields";
+        if (!document.getElementById("ragPassages").value) setRagPreset("fail"); else run();
+      } else {
+        srcName.textContent = currentSource === "rag_answer (from the RAG fields)" ? "failing_output.json" : currentSource;
+        if (currentSource === "rag_answer (from the RAG fields)") currentSource = "failing_output.json";
+        run();
+      }
+    }
+    document.getElementById("btnModeJson").addEventListener("click", function () { setMode("json"); });
+    document.getElementById("btnModeRag").addEventListener("click", function () { setMode("rag"); });
+    document.getElementById("btnRagFail").addEventListener("click", function () { setRagPreset("fail"); });
+    document.getElementById("btnRagPass").addEventListener("click", function () { setRagPreset("pass"); });
+    ["ragQuestion", "ragPassages", "ragAnswer"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () {
+        document.getElementById("btnRagFail").classList.remove("active");
+        document.getElementById("btnRagPass").classList.remove("active");
+      });
     });
 
     /* First load: run the failing example automatically. */

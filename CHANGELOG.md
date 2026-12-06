@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.8.0 — 2026-12-06
+
+FL006 grows from citation integrity to claim-level RAG correctness —
+the gap the Problem Watch logged in 30 independent posts (Nov 12 –
+Dec 5, 2026): a RAG system retrieves, cites, and the answer is *still*
+wrong, because the cited passage does not support the claim.
+
+- FL006 now splits every answer into claims and judges each claim
+  against the passage it actually cites, with a per-claim verdict —
+  supported / unsupported / contradicted / uncited. New finding codes:
+  `unsupported_claim` (the cited passage carries none of the claim's
+  substance — wrong span; or the claim drops the passage's "only …"
+  restriction), `contradicted_claim` (negation flipped against the
+  passage; a figure bound to the wrong passage context or to a term
+  the passage pairs with a different figure; a stated limit upgraded
+  to "unlimited"), `merged_versions` (one claim resting on two
+  versions of the same document), `cross_source_merge` (figures from
+  different sources bound into one statement no single source
+  supports), `superseded_source` (the claim rests on an older version
+  while a newer version of the same document was also retrieved), and
+  `uncited_claim` (a warning: a claim with no citation in an answer
+  that cites elsewhere). `unsupported_number` findings now carry a
+  `claim_verdict` detail. All deterministic — term/entity/number
+  matching, version tokens, negation parity; still no model in the
+  verdict path.
+- New public API: `failloud.claim_verdicts(doc)` returns the per-claim
+  verdicts (claim text, verdict, JSON path, citations).
+- New examples: `examples/rag_claims_failing.json` (superseded
+  version + wrong span + uncited claim; 4 errors, 1 warning under
+  FL006) and its corrected twin `examples/rag_claims_passing.json`.
+- Playground: new RAG mode — paste a question, the retrieved passages,
+  and the answer, and get the claim-by-claim verdict in the browser.
+- Owner gate: all 30 Problem Watch RAG-wrong posters' described
+  failures were reproduced as test cases (`tests/test_poster_patterns.py`)
+  and the final build catches every one. 225 tests (48 new), all
+  passing; the shipped examples' verdicts are unchanged (failing
+  example still 8 errors / 1 warning; RAG example still 4 errors).
+
 ## 0.7.0 — 2026-11-30
 
 Read-back verification — the second pass now queries the target system

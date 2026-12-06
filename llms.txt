@@ -49,7 +49,7 @@ MCP: register `{"mcpServers": {"failloud": {"command": "failloud-mcp"}}}` and ca
 - FL003 `stale_state` — the run worked from state older than allowed (24h default), with no freshness timestamp, or with a state-version skew.
 - FL004 `count_mismatch` — a reported count disagrees with the itemized record in the same document, or a total is not the sum of its parts.
 - FL005 `missing_components` — required fields present-but-empty, zero-length segments, or dead stretches inside a segmented deliverable.
-- FL006 `unsupported_answer` — a RAG answer cites sources that were never retrieved, cites empty sources, or states numbers that appear in no source.
+- FL006 `unsupported_answer` — a RAG answer cites sources that were never retrieved, cites empty sources, states numbers that appear in no source, or makes claims the cited passages do not support (claim-level verdicts: supported / unsupported / contradicted / uncited; wrong span, merged or superseded versions, flipped polarity, dropped restrictions, uncited claims).
 
 ## Links
 

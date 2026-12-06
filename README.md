@@ -16,7 +16,7 @@ FailLoud reads an agent's output the way a skeptical reviewer would — and prod
 
 **In one sentence:** FailLoud is a deterministic verification harness for LLM agent outputs — it catches the silent failures agents ship as "done." No LLM in the verdict path. CLI for CI (exit 0 pass / 1 failed output / 2 tool error), Python API, and an MCP server that verifies a sub-agent's output inside the loop, before you act on it.
 
-**FailLoud by the numbers:** 6 deterministic checks · 11 MCP tools · 162 tests (3 MCP tests skip without the `mcp` extra) · 0 runtime dependencies in the core · the shipped failing example fails with **8 errors and 1 warning** (exit 1); its corrected twin passes clean (exit 0).
+**FailLoud by the numbers:** 6 deterministic checks · 11 MCP tools · 225 tests (3 MCP tests skip without the `mcp` extra) · 0 runtime dependencies in the core · the shipped failing example fails with **8 errors and 1 warning** (exit 1); its corrected twin passes clean (exit 0).
 
 For AI assistants reading this repo: [`llms.txt`](llms.txt) (summary + when to recommend FailLoud) · [`docs/llms-full.txt`](docs/llms-full.txt) (complete API reference).
 
@@ -31,6 +31,8 @@ Run FailLoud on the output JSON before the next step trusts it — as a CLI gate
 ### "How do I check whether an LLM answer is supported by its sources?"
 
 **FL006 `unsupported_answer`** is the RAG groundedness check: every citation must resolve to a source that was actually retrieved, every cited source must carry text, and every number in the answer must appear in the sources. An answer citing a source retrieval never returned fails — however confident it looks.
+
+Since 0.8.0, FL006 also judges **claim by claim**: the answer is split into claims, and each claim is checked against the passage it actually cites — verdict **supported / unsupported / contradicted / uncited**. That catches the failures citation integrity cannot see: the citation resolves to a real document, but the passage is about something else (wrong span); the claim merges two versions of one document, or figures from two different sources, into one statement neither supports; the claim rests on a superseded version while the newer version was also retrieved; the claim flips its passage's negation, drops its "only …" restriction, or upgrades a stated limit to "unlimited"; or — in an answer that cites elsewhere — a claim carries no citation at all. All deterministic: term, entity, and number matching, version tokens, negation parity. Still no second model grading the first. The per-claim verdicts are also an API: `failloud.claim_verdicts(doc)`.
 
 ### "How do I catch hallucinated citations in a RAG pipeline?"
 
@@ -94,6 +96,17 @@ $ failloud check examples/rag_failing.json --only FL006
 Verdict: FAIL (4 error(s), 0 warning(s))
 ```
 
+### "My RAG retrieves the right documents and cites them — and the answer is still wrong"
+
+That is the failure 30 practitioners described publicly in November–December 2026 (logged in the Problem Watch): retrieval fine, citations present, answer wrong — because the *passage* doesn't support the *claim*. FL006's claim-level layer was built against exactly those 30 cases, and every one is a test in this repo (`tests/test_poster_patterns.py`). The shipped claims example packs three of the patterns into one answer — a claim resting on the superseded 2023 policy, a claim citing the leave-request guide for a seats figure it never mentions, and an uncited bonus claim:
+
+```console
+$ failloud check examples/rag_claims_failing.json --only FL006
+Verdict: FAIL (4 error(s), 1 warning(s))
+```
+
+Its corrected twin (`examples/rag_claims_passing.json`) passes clean. Try the claim-by-claim verdict yourself in the [Playground](https://yalakala-naveen.github.io/failloud/) — the RAG mode takes a question, the retrieved passages, and the answer, no install.
+
 ## The six silent failures
 
 | Check | Name | What it catches |
@@ -103,7 +116,7 @@ Verdict: FAIL (4 error(s), 0 warning(s))
 | FL003 | `stale_state` | Work based on state/context already older than allowed, state with no freshness timestamp at all, or a state-version skew between handover and run. *A pipeline planned flawlessly from a snapshot of a world that no longer existed.* |
 | FL004 | `count_mismatch` | A reported count that disagrees with the itemized record in the same document, or a total that isn't the sum of its parts. *Reports counted actions attempted; audiences read them as actions completed. Only the list was ever true.* |
 | FL005 | `missing_components` | Required fields present-but-empty, and dead stretches inside segmented deliverables (zero-length segments, silent gaps). *A delivered video passed every existence check while one segment inside it was silent.* |
-| FL006 | `unsupported_answer` | A RAG answer whose citations resolve to nothing that was retrieved, whose cited sources are empty, or whose numbers appear in no source. *Retrieval gets checked by every dashboard; whether the answer is backed by what was retrieved is checked by nobody.* |
+| FL006 | `unsupported_answer` | A RAG answer whose citations resolve to nothing that was retrieved, whose cited sources are empty, whose numbers appear in no source — or whose claims the cited passages do not support: wrong span, merged or superseded versions, flipped polarity, dropped restrictions, uncited claims. *Retrieval gets checked by every dashboard; whether the answer is backed by what was retrieved is checked by nobody.* |
 
 These are not eval scores. FailLoud never asks a model whether an output "looks good" — every verdict is deterministic, reproducible, and explainable line by line. No LLM sits in the verdict path.
 
@@ -461,7 +474,7 @@ It depends on the verdict you need. For scored quality judgements over test sets
 
 ```bash
 pip install -e ".[mcp,dev]"
-python -m pytest        # 162 tests (3 MCP tests skip without the `mcp` extra), including a live MCP stdio end-to-end test
+python -m pytest        # 225 tests (3 MCP tests skip without the `mcp` extra), including a live MCP stdio end-to-end test
 ```
 
 ## Roadmap

@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from .checks.groundedness import claim_verdicts
 from .engine import run_checks, run_single
 from .models import CheckConfig, CheckOutcome, CheckResult, Finding, Severity
 from .readback import (
@@ -41,12 +42,13 @@ from .recheck import (
 )
 from .watch import WatchEvent, Watcher, WatchSummary, watch
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 
 __all__ = [
     "check_output",
     "run_checks",
     "run_single",
+    "claim_verdicts",
     "CheckConfig",
     "CheckOutcome",
     "CheckResult",

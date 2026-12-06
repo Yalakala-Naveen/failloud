@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "failloud"
-version = "0.7.0"
+version = "0.8.0"
 description = "FailLoud is a deterministic verification harness for LLM agent outputs — it catches the silent failures agents ship as \"done.\""
 readme = "README.md"
 license = { text = "MIT" }
