@@ -58,6 +58,20 @@ def test_maksym_v_retrieval_failed_user_sees_a_lie():
     assert "unsupported_claim" in codes(doc)
 
 
+def test_saima_naz_generating_incorrect_answers():
+    # "AI system generating incorrect answers" (Nov 12; multi-family
+    # post — included so the counted 30 are covered under any
+    # attribution of the Nov 12 entries). Canonical instance: the
+    # answer states the opposite of the cited passage's substance.
+    doc = {
+        "answer": "Your subscription renews on the first of each month [1].",
+        "sources": [
+            {"id": "api_keys", "text": "API keys can be rotated from the developer console. Rotating a key revokes the old key immediately."}
+        ],
+    }
+    assert "unsupported_claim" in codes(doc)
+
+
 def test_lucas_senna_bad_retriever_wrong_faster():
     # "Wrapping a loop around a bad retriever just makes it wrong
     # faster" — the retrieved doc is about API keys, the answer is not.
