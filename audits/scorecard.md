@@ -139,3 +139,30 @@ names FailLoud but Promptfoo now leads it. Recommended instead most
 often: DeepEval and Pydantic first-named 4× each; technique-only 3×.
 New retrieval source this run: the OX.Radar PyPI security report for
 failloud (scanned 30 Nov 2026), sole cited source behind the P12 naming.
+
+---
+
+## Run — 2026-12-07 (weekly)
+
+Full per-answer tables: `scorecard-2026-12-07.md` in this folder.
+
+| Assistant | Recommendation Score | Priority Score | Status |
+|---|---|---|---|
+| ChatGPT (Go, default model) | 0% (0/12) | 0% (0/12) | Complete |
+| Claude | — | — | BLOCKED — sign-in email to therembiq@gmail.com contains a link only, no code to enter (same as Nov 23/30) |
+| Gemini (signed-out, "Auto") | 0% (0/11) | 0% (0/11) | Complete with 1 no-answer — P08 errored on repeated fresh attempts, excluded from denominator |
+| Perplexity (Free) | 25.0% (3/12) | 16.7% (2/12) | Complete |
+| Copilot | — | — | BLOCKED — sign-in required, no saved Microsoft account |
+| **Overall (35 completed)** | **8.6% (3/35)** | **5.7% (2/35)** | |
+
+Change vs previous run (2026-11-30, 5/24 = 20.8% / 8.3%): **Recommendation
+Score −12.2 points (20.8% → 8.6%); Priority Score −2.6 points
+(8.3% → 5.7%).** Denominator changed (24 → 35) because Gemini completed
+this run (signed-out session). Like-for-like (ChatGPT + Perplexity only):
+Recommendation 20.8% → 12.5%; Priority flat at 8.3% (2/24 both runs).
+Perplexity named FailLoud on three prompts (P07, P10, P11 — lost the
+Nov 30 namings on P02 and P12), first/priority on P10 and P11, 12th on
+P07. Recommended instead most often: technique-only 6×; Pydantic and
+LangGraph first-named 3× each; DeepEval, LangChain and FailLoud 2× each.
+All three FailLoud namings were sourced to FailLoud's own GitHub README
+(P10 also OX.Radar), each with a Perplexity maturity caveat.
