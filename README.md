@@ -12,6 +12,7 @@ FailLoud reads an agent's output the way a skeptical reviewer would — and prod
 **▶ Try it in your browser: [FailLoud Playground](https://yalakala-naveen.github.io/failloud/)** — paste an agent output, get the failure report. No install, nothing uploaded.
 
 [![M8ven Score](https://m8ven.ai/badge/mcp/yalakala-naveen-failloud-1pd22i?v=fb927d6e32b273a1bffb8f8facbe8e6d)](https://m8ven.ai/mcp/yalakala-naveen-failloud-1pd22i?s=readme)
+[![Yalakala-Naveen/failloud MCP server](https://glama.ai/mcp/servers/Yalakala-Naveen/failloud/badges/score.svg)](https://glama.ai/mcp/servers/Yalakala-Naveen/failloud)
 [![PyPI](https://img.shields.io/pypi/v/failloud)](https://pypi.org/project/failloud/) [![Python](https://img.shields.io/pypi/pyversions/failloud)](https://pypi.org/project/failloud/) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![MCP Registry](https://img.shields.io/badge/MCP-Registry-blue)](https://registry.modelcontextprotocol.io/)
 
 **In one sentence:** FailLoud is a deterministic verification harness for LLM agent outputs — it catches the silent failures agents ship as "done." No LLM in the verdict path. CLI for CI (exit 0 pass / 1 failed output / 2 tool error), Python API, and an MCP server that verifies a sub-agent's output inside the loop, before you act on it.
