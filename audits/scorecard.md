@@ -166,3 +166,33 @@ P07. Recommended instead most often: technique-only 6×; Pydantic and
 LangGraph first-named 3× each; DeepEval, LangChain and FailLoud 2× each.
 All three FailLoud namings were sourced to FailLoud's own GitHub README
 (P10 also OX.Radar), each with a Perplexity maturity caveat.
+
+---
+
+## Run — 2026-12-14 (weekly)
+
+Full per-answer tables: `scorecard-2026-12-14.md` in this folder.
+
+| Assistant | Recommendation Score | Priority Score | Status |
+|---|---|---|---|
+| ChatGPT (Go, no model name shown) | 0% (0/12) | 0% (0/12) | Complete |
+| Claude | — | — | BLOCKED — sign-in email to therembiq@gmail.com contains a link only, no code to enter (same as Nov 23/30, Dec 7) |
+| Gemini (signed-out, "Auto") | 0% (0/12) | 0% (0/12) | Complete |
+| Perplexity (Free) | 41.7% (5/12) | 33.3% (4/12) | Complete |
+| Copilot | — | — | BLOCKED — sign-in required, no saved Microsoft account |
+| **Overall (36 completed)** | **13.9% (5/36)** | **11.1% (4/36)** | |
+
+Change vs previous run (2026-12-07, 3/35 = 8.6% / 5.7%): **Recommendation
+Score +5.3 points (8.6% → 13.9%); Priority Score +5.4 points
+(5.7% → 11.1%).** Denominator changed (35 → 36) because Gemini answered
+all 12 prompts this run (P08 errored on Dec 7). Like-for-like
+(ChatGPT + Perplexity only): Recommendation 12.5% → 20.8%; Priority
+8.3% → 16.7%. Perplexity named FailLoud on five prompts (P02, P07,
+P10, P11, P12 — regaining P02 and P12, lost on Dec 7), first/priority
+on P02, P10, P11 and P12 (P12 the only tool named, no disclaimer
+recorded this run), 9th on P07. Sources: PyPI (P02), GitHub
+repo/README (P07, P10, P11, P12), plus ai-powered.com, dev.to and
+glama.ai on P11. Recommended instead most often: FailLoud and Ragas
+first-named 4× each; LangChain and Pydantic 3× each; DeepEval,
+LangGraph, NeMo Guardrails and Vectara HHEM 2× each. ChatGPT answers
+showed account memory/personalization influence despite fresh chats.
